@@ -1,0 +1,67 @@
+﻿book_color,book_number,short_name,long_name
+#ccccff,10,Gn,Génesis
+#ccccff,20,Ex,Éxodo
+#ccccff,30,Lv,Levítico
+#ccccff,40,Nm,Números
+#ccccff,50,Dt,Deuteronomio
+#ffcc99,60,Jos,Josué
+#ffcc99,70,Jue,Jueces
+#ffcc99,80,Rt,Rut
+#ffcc99,90,1S,1 Samuel
+#ffcc99,100,2S,2 Samuel
+#ffcc99,110,1R,1 Reyes
+#ffcc99,120,2R,2 Reyes
+#ffcc99,130,1Cr,1 Crónicas
+#ffcc99,140,2Cr,2 Crónicas
+#ffcc99,150,Esd,Esdras
+#ffcc99,160,Neh,Nehemías
+#ffcc99,190,Est,Ester
+#66ff99,220,Job,Job
+#66ff99,230,Sal,Salmos
+#66ff99,240,Pr,Proverbios
+#66ff99,250,Ec,Eclesiastés
+#66ff99,260,Cnt,Cantar de los Cantares
+#ff9fb4,290,Is,Isaías
+#ff9fb4,300,Jer,Jeremías
+#ff9fb4,310,Lm,Lamentaciones
+#ff9fb4,330,Ez,Ezequiel
+#ff9fb4,340,Dn,Daniel
+#ffff99,350,Os,Oseas
+#ffff99,360,Jl,Joel
+#ffff99,370,Am,Amós
+#ffff99,380,Abd,Abdías
+#ffff99,390,Jon,Jonás
+#ffff99,400,Mi,Miqueas
+#ffff99,410,Nah,Nahum
+#ffff99,420,Hab,Habacuc
+#ffff99,430,Sof,Sofonías
+#ffff99,440,Hag,Hageo
+#ffff99,450,Zac,Zacarías
+#ffff99,460,Mal,Malaquías
+#ff6600,470,Mt,Mateo
+#ff6600,480,Mr,Marcos
+#ff6600,490,Lc,Lucas
+#ff6600,500,Jn,Juan
+#00ffff,510,Hch,Hechos de los Apóstoles
+#ffff00,520,Ro,Romanos
+#ffff00,530,1Co,1 Corintios
+#ffff00,540,2Co,2 Corintios
+#ffff00,550,Ga,Gálatas
+#ffff00,560,Ef,Efesios
+#ffff00,570,Fil,Filipenses
+#ffff00,580,Col,Colosenses
+#ffff00,590,1Ts,1 Tesalonicenses
+#ffff00,600,2Ts,2 Tesalonicenses
+#ffff00,610,1Ti,1 Timoteo
+#ffff00,620,2Ti,2 Timoteo
+#ffff00,630,Tit,Tito
+#ffff00,640,Flm,Filemón
+#ffff00,650,He,Hebreos
+#00ff00,660,Stg,Santiago
+#00ff00,670,1P,1 Pedro
+#00ff00,680,2P,2 Pedro
+#00ff00,690,1Jn,1 Juan
+#00ff00,700,2Jn,2 Juan
+#00ff00,710,3Jn,3 Juan
+#00ff00,720,Jud,Judas
+#ff7c80,730,Ap,Apocalipsis (de Juan)
