@@ -132,11 +132,12 @@ fun BibliaApp(
                                 contentDescription = "Favorito"
                             )
                         }
+                        // Botón de marcador de capítulo completo
                         IconButton(onClick = {
-                            BibliaDatabase.agregarMark(libroSeleccionado, capituloSeleccionado, 1, "")
+                            BibliaDatabase.agregarMark(libroSeleccionado, capituloSeleccionado, 0, "")
                             bookmarks = BibliaDatabase.obtenerMarks()
                         }) {
-                            Icon(Icons.Filled.Bookmark, contentDescription = "Marcador")
+                            Icon(Icons.Filled.Bookmark, contentDescription = "Marcar Capítulo")
                         }
                     }
                     IconButton(onClick = { mostrarConfiguracion = true }) {
@@ -235,7 +236,7 @@ fun BibliaApp(
                         BibliaDatabase.eliminarMark(mark.id)
                         bookmarks = BibliaDatabase.obtenerMarks()
                     },
-                    onIrAVersiculo = { mark ->
+                    onIrACapitulo = { mark ->
                         libroSeleccionado = mark.book_number
                         capituloSeleccionado = mark.capitulo
                         pantallaActual = "lectura"
@@ -293,6 +294,7 @@ fun PantallaInicio(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
+        // Versículo del Día
         item {
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onVerVersiculoDelDia() },
@@ -320,6 +322,7 @@ fun PantallaInicio(
             }
         }
 
+        // Último leído
         ultimoLeido?.let { (libro, cap) ->
             item {
                 Card(
@@ -328,7 +331,7 @@ fun PantallaInicio(
                 ) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text(
-                            "Continuar Leyendo",
+                            "Último Leído",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -471,8 +474,7 @@ fun PantallaFavoritos(
                             if (favorito.texto.isNotEmpty()) {
                                 Text(
                                     limpiarTextoStrong(favorito.texto),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = tamanoLetra.sp),
-                                    maxLines = 3
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = tamanoLetra.sp)
                                 )
                             }
                         }
@@ -491,7 +493,7 @@ fun PantallaBookmarks(
     bookmarks: List<Bookmark>,
     tamanoLetra: Float,
     onEliminar: (Bookmark) -> Unit,
-    onIrAVersiculo: (Bookmark) -> Unit
+    onIrACapitulo: (Bookmark) -> Unit
 ) {
     if (bookmarks.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -504,7 +506,7 @@ fun PantallaBookmarks(
         ) {
             items(bookmarks) { bookmark ->
                 Card(
-                    modifier = Modifier.fillMaxWidth().clickable { onIrAVersiculo(bookmark) },
+                    modifier = Modifier.fillMaxWidth().clickable { onIrACapitulo(bookmark) },
                     elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
                 ) {
                     Row(
@@ -512,25 +514,12 @@ fun PantallaBookmarks(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
+                            // Mostrar solo libro y capítulo (marcador de capítulo)
                             Text(
-                                "${bookmark.libro} ${bookmark.capitulo}:${bookmark.versiculo}",
+                                "${bookmark.libro} ${bookmark.capitulo}",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
-                            if (bookmark.texto.isNotEmpty()) {
-                                Text(
-                                    limpiarTextoStrong(bookmark.texto),
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = tamanoLetra.sp),
-                                    maxLines = 3
-                                )
-                            }
-                            if (bookmark.nota.isNotEmpty()) {
-                                Text(
-                                    "Nota: ${bookmark.nota}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.secondary
-                                )
-                            }
                         }
                         IconButton(onClick = { onEliminar(bookmark) }) {
                             Icon(Icons.Filled.Delete, contentDescription = "Eliminar")
