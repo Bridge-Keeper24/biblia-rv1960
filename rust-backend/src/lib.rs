@@ -394,3 +394,34 @@ pub extern "system" fn Java_com_bridgekeeper_biblia_data_BibliaDatabase_esFavori
     
     count
 }
+
+#[no_mangle]
+pub extern "system" fn Java_com_bridgekeeper_biblia_data_BibliaDatabase_getLibros(
+    mut env: JNIEnv,
+    _class: JClass,
+) -> jstring {
+    let db = DB.lock().unwrap();
+    let conn = db.as_ref().expect("DB no inicializada");
+
+    let mut stmt = conn.prepare(
+        "SELECT book_number, long_name, color FROM libros ORDER BY book_number"
+    ).unwrap();
+
+    #[derive(Serialize)]
+    struct Libro {
+        book_number: i32,
+        nombre: String,
+        color: String,
+    }
+
+    let libros: Vec<Libro> = stmt.query_map([], |row| {
+        Ok(Libro {
+            book_number: row.get(0)?,
+            nombre: row.get(1)?,
+            color: row.get(2)?,
+        })
+    }).unwrap().filter_map(|v| v.ok()).collect();
+
+    let json = serde_json::to_string(&libros).unwrap();
+    env.new_string(json).expect("Error al crear string").into_raw()
+        }
