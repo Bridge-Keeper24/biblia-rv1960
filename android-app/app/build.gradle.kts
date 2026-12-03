@@ -15,6 +15,16 @@ android {
         versionName = "1.0"
     }
 
+    // Generar APKs separados por arquitectura (reduce tamaño ~50%)
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("arm64-v8a", "armeabi-v7a")
+            isUniversalApk = false
+        }
+    }
+
     buildFeatures {
         compose = true
     }
