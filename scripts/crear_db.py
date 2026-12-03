@@ -37,6 +37,14 @@ def crear_base_de_datos():
     conn.commit()
     return conn
 
+def es_numero(texto):
+    """Verifica si un string puede convertirse a entero"""
+    try:
+        int(texto)
+        return True
+    except (ValueError, TypeError):
+        return False
+
 def procesar_libros(conn):
     cursor = conn.cursor()
     print("📖 Procesando libros...")
@@ -44,24 +52,43 @@ def procesar_libros(conn):
     with open(BOOKS_CSV, 'r', encoding='utf-8') as f:
         contenido = f.read()
         
+    # Intentar leer como CSV estándar
     filas = []
     reader = csv.reader(contenido.splitlines())
     for row in reader:
         if len(row) >= 4:
             filas.append(row)
             
+    # Si el archivo vino todo concatenado, usar Regex
     if len(filas) <= 2:
         filas = re.findall(r'(#\w{6}),(\d+),([^,]+),([^#]+)', contenido)
         
+    contador = 0
     for fila in filas:
-        color, book_num, short_name, long_name = fila
-        long_name = long_name.strip()
-        cursor.execute(
-            "INSERT INTO libros (book_number, short_name, long_name, color) VALUES (?, ?, ?, ?)",
-            (int(book_num), short_name, long_name, color)
-        )
+        # Detectar y omitir fila de encabezado
+        if len(fila) >= 4:
+            color, book_num, short_name, long_name = fila[0], fila[1], fila[2], fila[3]
+            
+            # Si book_num no es un número, es probable que sea el encabezado
+            if not es_numero(book_num):
+                print(f"   ⏭️ Omitiendo encabezado: {fila}")
+                continue
+                
+            long_name = long_name.strip()
+            
+            # Validar que color tenga formato correcto
+            if not color.startswith('#'):
+                print(f"   ⚠️ Fila con formato inesperado, omitiendo: {fila}")
+                continue
+                
+            cursor.execute(
+                "INSERT INTO libros (book_number, short_name, long_name, color) VALUES (?, ?, ?, ?)",
+                (int(book_num), short_name, long_name, color)
+            )
+            contador += 1
+            
     conn.commit()
-    print(f"   ✅ {len(filas)} libros insertados.")
+    print(f"   ✅ {contador} libros insertados correctamente.")
 
 def procesar_versiculos(conn):
     cursor = conn.cursor()
@@ -72,22 +99,28 @@ def procesar_versiculos(conn):
         reader = csv.reader(f)
         for row in reader:
             if len(row) >= 4:
-                book_num = int(row[0])
-                capitulo = int(row[1])
-                versiculo = int(row[2])
-                texto = row[3]
+                book_num, capitulo, versiculo, texto = row[0], row[1], row[2], row[3]
                 
-                cursor.execute(
-                    "INSERT INTO versiculos (book_number, capitulo, versiculo, texto) VALUES (?, ?, ?, ?)",
-                    (book_num, capitulo, versiculo, texto)
-                )
-                contador += 1
-                
-                if contador % 5000 == 0:
-                    conn.commit()
+                # Omitir fila de encabezado si existe
+                if not es_numero(book_num):
+                    print(f"   ⏭️ Omitiendo encabezado en versículos: {row}")
+                    continue
+                    
+                try:
+                    cursor.execute(
+                        "INSERT INTO versiculos (book_number, capitulo, versiculo, texto) VALUES (?, ?, ?, ?)",
+                        (int(book_num), int(capitulo), int(versiculo), texto)
+                    )
+                    contador += 1
+                    
+                    if contador % 5000 == 0:
+                        conn.commit()
+                except ValueError as e:
+                    print(f"   ⚠️ Error en fila, omitiendo: {row[:50]}... - {e}")
+                    continue
                     
     conn.commit()
-    print(f"   ✅ {contador} versículos insertados.")
+    print(f"   ✅ {contador} versículos insertados correctamente.")
 
 def optimizar_base_de_datos(conn):
     print("⚙️ Optimizando base de datos...")
