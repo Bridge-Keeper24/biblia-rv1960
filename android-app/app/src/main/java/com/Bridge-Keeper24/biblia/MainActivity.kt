@@ -1,4 +1,4 @@
-package com.tuusuario.biblia
+package com.Bridge-Keeper24.biblia
 
 import android.os.Bundle
 import android.view.WindowManager
@@ -19,11 +19,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.tuusuario.biblia.data.BibliaDatabase
-import com.tuusuario.biblia.data.Versiculo
-import com.tuusuario.biblia.data.Favorito
-import com.tuusuario.biblia.data.Bookmark
-import com.tuusuario.biblia.ui.theme.BibliaTheme
+import com.Bridge-Keeper24.biblia.data.BibliaDatabase
+import com.Bridge-Keeper24.biblia.data.Versiculo
+import com.Bridge-Keeper24.biblia.data.Favorito
+import com.Bridge-Keeper24.biblia.data.Bookmark
+import com.Bridge-Keeper24.biblia.ui.theme.BibliaTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 
