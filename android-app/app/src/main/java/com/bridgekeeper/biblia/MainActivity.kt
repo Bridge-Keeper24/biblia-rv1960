@@ -1,10 +1,10 @@
 package com.bridgekeeper.biblia
 
+import android.content.SharedPreferences
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -23,27 +23,28 @@ import com.bridgekeeper.biblia.data.BibliaDatabase
 import com.bridgekeeper.biblia.data.Versiculo
 import com.bridgekeeper.biblia.data.Favorito
 import com.bridgekeeper.biblia.data.Bookmark
+import com.bridgekeeper.biblia.data.Libro
 import com.bridgekeeper.biblia.ui.theme.BibliaTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 
 class MainActivity : ComponentActivity() {
+    private lateinit var prefs: SharedPreferences
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Mantener pantalla encendida
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        
         BibliaDatabase.initialize(this)
-        
+        prefs = getSharedPreferences("biblia_config", MODE_PRIVATE)
+
         setContent {
-            // Estado para modo oscuro
-            var isDarkTheme by remember { mutableStateOf(false) }
-            
+            var isDarkTheme by remember { mutableStateOf(prefs.getBoolean("dark_mode", false)) }
+
             BibliaTheme(darkTheme = isDarkTheme) {
                 BibliaApp(
                     isDarkTheme = isDarkTheme,
-                    onToggleTheme = { isDarkTheme = !isDarkTheme }
+                    onToggleTheme = {
+                        isDarkTheme = !isDarkTheme
+                        prefs.edit().putBoolean("dark_mode", isDarkTheme).apply()
+                    }
                 )
             }
         }
@@ -56,9 +57,8 @@ fun BibliaApp(
     isDarkTheme: Boolean,
     onToggleTheme: () -> Unit
 ) {
-    // Estados principales
-    var pantallaActual by remember { mutableStateOf("inicio") } // inicio, lectura, favoritos, bookmarks, busqueda
-    var libroSeleccionado by remember { mutableStateOf(1) } // Génesis por defecto
+    var pantallaActual by remember { mutableStateOf("inicio") }
+    var libroSeleccionado by remember { mutableStateOf(10) }
     var capituloSeleccionado by remember { mutableStateOf(1) }
     var versiculos by remember { mutableStateOf<List<Versiculo>>(emptyList()) }
     var textoBusqueda by remember { mutableStateOf("") }
@@ -70,9 +70,10 @@ fun BibliaApp(
     var ultimoLeido by remember { mutableStateOf<Pair<String, Int>?>(null) }
     var mostrarSelectorLibros by remember { mutableStateOf(false) }
     var mostrarConfiguracion by remember { mutableStateOf(false) }
-    
-    // Cargar datos iniciales
+    var libros by remember { mutableStateOf<List<Libro>>(emptyList()) }
+
     LaunchedEffect(Unit) {
+        libros = BibliaDatabase.obtenerLibros()
         versiculoDelDia = BibliaDatabase.obtenerVersiculoDelDia()
         val ultimo = BibliaDatabase.obtenerUltimo()
         if (ultimo != null) {
@@ -83,16 +84,14 @@ fun BibliaApp(
         favoritos = BibliaDatabase.obtenerFavs()
         bookmarks = BibliaDatabase.obtenerMarks()
     }
-    
-    // Cargar capítulo cuando cambia
+
     LaunchedEffect(libroSeleccionado, capituloSeleccionado) {
         if (pantallaActual == "lectura") {
             versiculos = BibliaDatabase.obtenerCapitulo(libroSeleccionado, capituloSeleccionado)
             BibliaDatabase.guardarUltimo(libroSeleccionado, capituloSeleccionado)
         }
     }
-    
-    // Cargar favoritos y bookmarks cuando cambia la pantalla
+
     LaunchedEffect(pantallaActual) {
         if (pantallaActual == "favoritos") {
             favoritos = BibliaDatabase.obtenerFavs()
@@ -100,15 +99,15 @@ fun BibliaApp(
             bookmarks = BibliaDatabase.obtenerMarks()
         }
     }
-    
+
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { 
+                title = {
                     when (pantallaActual) {
                         "inicio" -> Text("Biblia RV1960")
                         "lectura" -> {
-                            val nombreLibro = BibliaDatabase.obtenerCapitulo(libroSeleccionado, 1).firstOrNull()?.libro ?: ""
+                            val nombreLibro = libros.find { it.book_number == libroSeleccionado }?.nombre ?: ""
                             Text("$nombreLibro $capituloSeleccionado")
                         }
                         "favoritos" -> Text("Favoritos")
@@ -118,7 +117,6 @@ fun BibliaApp(
                 },
                 actions = {
                     if (pantallaActual == "lectura") {
-                        // Botón para marcar como favorito
                         IconButton(onClick = {
                             val esFav = BibliaDatabase.esFav(libroSeleccionado, capituloSeleccionado, 0)
                             if (esFav) {
@@ -134,7 +132,6 @@ fun BibliaApp(
                                 contentDescription = "Favorito"
                             )
                         }
-                        // Botón para agregar bookmark
                         IconButton(onClick = {
                             BibliaDatabase.agregarMark(libroSeleccionado, capituloSeleccionado, 1, "")
                             bookmarks = BibliaDatabase.obtenerMarks()
@@ -142,11 +139,9 @@ fun BibliaApp(
                             Icon(Icons.Filled.Bookmark, contentDescription = "Marcador")
                         }
                     }
-                    // Botón de configuración
                     IconButton(onClick = { mostrarConfiguracion = true }) {
                         Icon(Icons.Filled.Settings, contentDescription = "Configuración")
                     }
-                    // Botón de modo oscuro
                     IconButton(onClick = onToggleTheme) {
                         Icon(
                             if (isDarkTheme) Icons.Filled.LightMode else Icons.Filled.DarkMode,
@@ -248,7 +243,7 @@ fun BibliaApp(
                 )
                 "busqueda" -> PantallaBusqueda(
                     textoBusqueda = textoBusqueda,
-                    onTextoChange = { 
+                    onTextoChange = {
                         textoBusqueda = it
                         if (it.length >= 3) {
                             resultadosBusqueda = BibliaDatabase.buscar(it)
@@ -265,8 +260,7 @@ fun BibliaApp(
             }
         }
     }
-    
-    // Diálogo de configuración
+
     if (mostrarConfiguracion) {
         DialogoConfiguracion(
             tamanoLetra = tamanoLetra,
@@ -274,10 +268,10 @@ fun BibliaApp(
             onDismiss = { mostrarConfiguracion = false }
         )
     }
-    
-    // Selector de libros
+
     if (mostrarSelectorLibros) {
         SelectorLibros(
+            libros = libros,
             onSeleccionar = { bookNum ->
                 libroSeleccionado = bookNum
                 capituloSeleccionado = 1
@@ -299,7 +293,6 @@ fun PantallaInicio(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // Versículo del día
         item {
             Card(
                 modifier = Modifier.fillMaxWidth().clickable { onVerVersiculoDelDia() },
@@ -326,8 +319,7 @@ fun PantallaInicio(
                 }
             }
         }
-        
-        // Continuar leyendo
+
         ultimoLeido?.let { (libro, cap) ->
             item {
                 Card(
@@ -360,7 +352,6 @@ fun PantallaLectura(
     onCambiarCapitulo: (Int) -> Unit
 ) {
     Column(modifier = Modifier.fillMaxSize()) {
-        // Selector de capítulo
         Row(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -369,9 +360,9 @@ fun PantallaLectura(
             OutlinedButton(onClick = onSeleccionarLibro) {
                 Text("Cambiar Libro")
             }
-            
+
             Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { 
+                IconButton(onClick = {
                     val capActual = versiculos.firstOrNull()?.capitulo ?: 1
                     if (capActual > 1) onCambiarCapitulo(capActual - 1)
                 }) {
@@ -389,8 +380,7 @@ fun PantallaLectura(
                 }
             }
         }
-        
-        // Lista de versículos
+
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp)
         ) {
@@ -404,11 +394,11 @@ fun PantallaLectura(
 @Composable
 fun VersiculoItem(versiculo: Versiculo, tamanoLetra: Float) {
     var esFavorito by remember { mutableStateOf(false) }
-    
+
     LaunchedEffect(versiculo) {
         esFavorito = BibliaDatabase.esFav(versiculo.book_number, versiculo.capitulo, versiculo.versiculo)
     }
-    
+
     Card(
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
@@ -568,9 +558,9 @@ fun PantallaBusqueda(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
-        
+
         Spacer(Modifier.height(16.dp))
-        
+
         if (resultados.isEmpty() && textoBusqueda.length >= 3) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text("No se encontraron resultados", style = MaterialTheme.typography.bodyLarge)
@@ -633,31 +623,13 @@ fun DialogoConfiguracion(
 
 @Composable
 fun SelectorLibros(
+    libros: List<Libro>,
     onSeleccionar: (Int) -> Unit,
     onDismiss: () -> Unit
 ) {
-    // Libros del Antiguo Testamento (1-39)
-    val antiguoTestamento = listOf(
-        1 to "Génesis", 2 to "Éxodo", 3 to "Levítico", 4 to "Números", 5 to "Deuteronomio",
-        6 to "Josué", 7 to "Jueces", 8 to "Rut", 9 to "1 Samuel", 10 to "2 Samuel",
-        11 to "1 Reyes", 12 to "2 Reyes", 13 to "1 Crónicas", 14 to "2 Crónicas", 15 to "Esdras",
-        16 to "Nehemías", 17 to "Ester", 18 to "Job", 19 to "Salmos", 20 to "Proverbios",
-        21 to "Eclesiastés", 22 to "Cantares", 23 to "Isaías", 24 to "Jeremías", 25 to "Lamentaciones",
-        26 to "Ezequiel", 27 to "Daniel", 28 to "Oseas", 29 to "Joel", 30 to "Amós",
-        31 to "Abdías", 32 to "Jonás", 33 to "Miqueas", 34 to "Nahúm", 35 to "Habacuc",
-        36 to "Sofonías", 37 to "Hageo", 38 to "Zacarías", 39 to "Malaquías"
-    )
-    
-    // Libros del Nuevo Testamento (40-66)
-    val nuevoTestamento = listOf(
-        40 to "Mateo", 41 to "Marcos", 42 to "Lucas", 43 to "Juan", 44 to "Hechos",
-        45 to "Romanos", 46 to "1 Corintios", 47 to "2 Corintios", 48 to "Gálatas", 49 to "Efesios",
-        50 to "Filipenses", 51 to "Colosenses", 52 to "1 Tesalonicenses", 53 to "2 Tesalonicenses",
-        54 to "1 Timoteo", 55 to "2 Timoteo", 56 to "Tito", 57 to "Filemón", 58 to "Hebreos",
-        59 to "Santiago", 60 to "1 Pedro", 61 to "2 Pedro", 62 to "1 Juan", 63 to "2 Juan",
-        64 to "3 Juan", 65 to "Judas", 66 to "Apocalipsis"
-    )
-    
+    val at = libros.filter { it.book_number < 400 }
+    val nt = libros.filter { it.book_number >= 400 }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Seleccionar Libro") },
@@ -671,12 +643,12 @@ fun SelectorLibros(
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
-                items(antiguoTestamento) { (num, nombre) ->
+                items(at) { libro ->
                     Text(
-                        nombre,
+                        libro.nombre,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSeleccionar(num) }
+                            .clickable { onSeleccionar(libro.book_number) }
                             .padding(vertical = 8.dp),
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -689,12 +661,12 @@ fun SelectorLibros(
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
                 }
-                items(nuevoTestamento) { (num, nombre) ->
+                items(nt) { libro ->
                     Text(
-                        nombre,
+                        libro.nombre,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable { onSeleccionar(num) }
+                            .clickable { onSeleccionar(libro.book_number) }
                             .padding(vertical = 8.dp),
                         style = MaterialTheme.typography.bodyLarge
                     )
@@ -709,7 +681,6 @@ fun SelectorLibros(
     )
 }
 
-// Función auxiliar para limpiar los tags Strong
 fun limpiarTextoStrong(textoConStrong: String): String {
     return textoConStrong.replace(Regex("<S>\\d+</S>"), "").replace("  ", " ").trim()
 }
