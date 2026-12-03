@@ -37,6 +37,12 @@ data class UltimoLeido(
     val book_number: Int
 )
 
+data class Libro(
+    val book_number: Int,
+    val nombre: String,
+    val color: String
+)
+
 object BibliaDatabase {
     private var initialized = false
 
@@ -53,6 +59,7 @@ object BibliaDatabase {
     external fun eliminarBookmark(id: Int)
     external fun obtenerBookmarks(): String
     external fun esFavorito(book_number: Int, capitulo: Int, versiculo: Int): Int
+    external fun getLibros(): String
 
     fun initialize(context: Context) {
         if (!initialized) {
@@ -127,5 +134,11 @@ object BibliaDatabase {
 
     fun esFav(book_number: Int, capitulo: Int, versiculo: Int): Boolean {
         return esFavorito(book_number, capitulo, versiculo) > 0
+    }
+
+    fun obtenerLibros(): List<Libro> {
+        val json = getLibros()
+        val type = object : TypeToken<List<Libro>>() {}.type
+        return Gson().fromJson(json, type)
     }
 }
