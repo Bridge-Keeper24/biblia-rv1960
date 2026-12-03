@@ -131,6 +131,7 @@ pub extern "system" fn Java_com_bridgekeeper_biblia_data_BibliaDatabase_buscarTe
     env.new_string(json).expect("Error al crear string").into_raw()
 }
 
+// Versículo del día devocional y determinístico (uno por día)
 #[no_mangle]
 pub extern "system" fn Java_com_bridgekeeper_biblia_data_BibliaDatabase_getVersiculoDelDia(
     mut env: JNIEnv,
@@ -139,17 +140,40 @@ pub extern "system" fn Java_com_bridgekeeper_biblia_data_BibliaDatabase_getVersi
     let db = DB.lock().unwrap();
     let conn = db.as_ref().expect("DB no inicializada");
     
+    // Calcular día del año de forma determinística
     let ahora = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs();
-    let dia_del_anio = (ahora / 86400) % 365;
+    let dia_del_anio = (ahora / 86400) % 366;
+    
+    // Libros devocionales (Salmos, Proverbios, Evangelios, etc.)
+    // Usamos un hash simple para seleccionar el libro devocional del día
+    let libros_devocionales = [
+        230, // Salmos
+        240, // Proverbios
+        470, // Mateo
+        480, // Marcos
+        490, // Lucas
+        500, // Juan
+        520, // Romanos
+        580, // Filipenses
+        600, // 1 Pedro
+        620, // 1 Juan
+    ];
+    
+    let libro_idx = dia_del_anio as usize % libros_devocionales.len();
+    let book_number = libros_devocionales[libro_idx];
+    
+    // Seleccionar versículo determinístico basado en el día
+    let versiculo_idx = dia_del_anio % 150 + 1; // Entre 1 y 150
     
     let mut stmt = conn.prepare(
         "SELECT l.long_name, v.capitulo, v.versiculo, v.texto, v.book_number
          FROM versiculos v 
          JOIN libros l ON v.book_number = l.book_number
-         WHERE v.id = (SELECT id FROM versiculos ORDER BY RANDOM() LIMIT 1 OFFSET ?)"
+         WHERE v.book_number = ? AND v.versiculo = ?
+         LIMIT 1"
     ).unwrap();
     
-    let versiculo: Option<Versiculo> = stmt.query_row([&dia_del_anio], |row| {
+    let versiculo: Option<Versiculo> = stmt.query_row([&book_number, &versiculo_idx], |row| {
         Ok(Versiculo {
             libro: row.get(0)?,
             capitulo: row.get(1)?,
@@ -424,4 +448,4 @@ pub extern "system" fn Java_com_bridgekeeper_biblia_data_BibliaDatabase_getLibro
 
     let json = serde_json::to_string(&libros).unwrap();
     env.new_string(json).expect("Error al crear string").into_raw()
-        }
+                   }
