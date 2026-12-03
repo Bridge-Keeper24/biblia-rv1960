@@ -27,20 +27,32 @@ jobs:
     - name: Install cargo-ndk
       run: cargo install cargo-ndk
 
-    - name: Configure Android SDK
+    - name: Configure Android SDK and NDK
       run: |
+        # 1. Configurar rutas del SDK (ya viene preinstalado en GitHub Actions)
         export ANDROID_HOME=/usr/local/lib/android/sdk
         export ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
         
-        # Definir la ruta absoluta al sdkmanager preinstalado
-        export SDKMANAGER=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
-        
-        # Agregar al PATH para los pasos siguientes
-        echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> $GITHUB_PATH
-        echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
-        
         echo "ANDROID_HOME=$ANDROID_HOME" >> $GITHUB_ENV
         echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" >> $GITHUB_ENV
+        
+        # 2. Aceptar licencias manualmente (El truco definitivo para CI)
+        mkdir -p $ANDROID_HOME/licenses
+        echo -e "\n24333f8a63b6825ea9c5514f83c2829b004d1fee" > $ANDROID_HOME/licenses/android-sdk-license
+        echo -e "\n84831b9409646a918e30573bab4c9c91346d8abd" > $ANDROID_HOME/licenses/android-sdk-preview-license
+        echo -e "\nd975f751698a77b662f1254ddbeed3901e976f57" > $ANDROID_HOME/licenses/intel-android-extra-license
+        
+        # 3. Descargar NDK r26b (26.1.10909125) directamente sin usar sdkmanager
+        mkdir -p $ANDROID_HOME/ndk/26.1.10909125
+        cd /tmp
+        wget -q https://dl.google.com/android/repository/android-ndk-r26b-linux.zip
+        unzip -q android-ndk-r26b-linux.zip
+        
+        # 4. Mover a la ubicación estándar
+        mv android-ndk-r26b/* $ANDROID_HOME/ndk/26.1.10909125/
+        
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+        echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
         
         # Aceptar licencias usando la ruta absoluta
         yes | $SDKMANAGER --licenses || true
