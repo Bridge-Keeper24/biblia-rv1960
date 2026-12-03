@@ -1,4 +1,4 @@
-package com.tuusuario.biblia.data
+package com.Bridge-Keeper24.biblia.data
 
 import android.content.Context
 import com.google.gson.Gson
