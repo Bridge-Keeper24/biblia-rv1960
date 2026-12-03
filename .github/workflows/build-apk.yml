@@ -70,8 +70,11 @@ jobs:
         cargo ndk -t arm64-v8a -o ../android-app/app/src/main/jniLibs build --release
         cargo ndk -t armeabi-v7a -o ../android-app/app/src/main/jniLibs build --release
 
-    - name: Make gradlew executable
-      run: chmod +x android-app/gradlew
+    - name: Setup Gradle wrapper
+      run: |
+        cd android-app
+        gradle wrapper --gradle-version=8.5
+        chmod +x gradlew
 
     - name: Build Android APK
       run: |
