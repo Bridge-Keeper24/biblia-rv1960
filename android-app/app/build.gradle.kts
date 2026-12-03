@@ -4,11 +4,11 @@ plugins {
 }
 
 android {
-    namespace = "com.tuusuario.biblia"
+    namespace = "com.Bridge-Keeper24.biblia"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.tuusuario.biblia"
+        applicationId = "com.Bridge-Keeper24.biblia"
         minSdk = 29
         targetSdk = 35
         versionCode = 1
