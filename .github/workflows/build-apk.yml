@@ -1,0 +1,101 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:  # Permite ejecutarlo manualmente
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    
+    steps:
+    # 1. Clonar el repositorio
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    # 2. Instalar Java 17 (necesario para Android)
+    - name: Set up JDK 17
+      uses: actions/setup-java@v4
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+
+    # 3. Instalar Rust
+    - name: Install Rust
+      uses: dtolnay/rust-toolchain@stable
+      with:
+        targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+    # 4. Instalar cargo-ndk
+    - name: Install cargo-ndk
+      run: cargo install cargo-ndk
+
+    # 5. Instalar Android NDK
+    - name: Set up Android SDK
+      uses: android-actions/setup-android@v3
+
+    - name: Install Android NDK
+      run: |
+        sdkmanager --install "ndk;26.1.10909125"
+        echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+        echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/26.1.10909125" >> $GITHUB_ENV
+
+    # 6. Configurar el linker de Rust para Android
+    - name: Configure Rust for Android
+      run: |
+        export NDK_TOOLCHAIN=$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin
+        echo "$NDK_TOOLCHAIN" >> $GITHUB_PATH
+        
+        mkdir -p rust-backend/.cargo
+        cat > rust-backend/.cargo/config.toml << 'EOF'
+        [target.aarch64-linux-android]
+        linker = "aarch64-linux-android29-clang"
+        ar = "llvm-ar"
+
+        [target.armv7-linux-androideabi]
+        linker = "armv7a-linux-androideabi29-clang"
+        ar = "llvm-ar"
+
+        [target.x86_64-linux-android]
+        linker = "x86_64-linux-android29-clang"
+        ar = "llvm-ar"
+        EOF
+
+    # 7. Generar la base de datos SQLite (opcional, si usas los CSV)
+    - name: Generate SQLite database
+      run: |
+        python3 -m pip install --upgrade pip
+        cd scripts
+        python3 crear_db.py
+        cp biblia_rv1960.db ../android-app/app/src/main/assets/
+
+    # 8. Compilar el backend Rust para Android 15 (con soporte 16KB)
+    - name: Build Rust backend
+      run: |
+        cd rust-backend
+        export RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384"
+        
+        # Compilar para ARM64 (dispositivos modernos)
+        cargo ndk -t arm64-v8a -o ../android-app/app/src/main/jniLibs build --release
+        
+        # Compilar para ARMv7 (dispositivos antiguos)
+        cargo ndk -t armeabi-v7a -o ../android-app/app/src/main/jniLibs build --release
+
+    # 9. Dar permisos a Gradle
+    - name: Make gradlew executable
+      run: chmod +x android-app/gradlew
+
+    # 10. Compilar el APK
+    - name: Build Android APK
+      run: |
+        cd android-app
+        ./gradlew assembleRelease --no-daemon
+
+    # 11. Subir el APK como artifact
+    - name: Upload APK
+      uses: actions/upload-artifact@v4
+      with:
+        name: biblia-rv1960-apk
+        path: android-app/app/build/outputs/apk/release/app-release-unsigned.apk
+        retention-days: 30
