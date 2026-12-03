@@ -20,7 +20,7 @@ lazy_static::lazy_static! {
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_initDb(
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_initDb(
     mut env: JNIEnv,
     _class: JClass,
     db_path: JString,
@@ -40,7 +40,7 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_initD
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_getCapitulo(
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_getCapitulo(
     mut env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint,
 ) -> jstring {
     let db = DB.lock().unwrap();
@@ -57,7 +57,7 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_getCa
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_buscarTexto(
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_buscarTexto(
     mut env: JNIEnv, _class: JClass, texto_busqueda: JString,
 ) -> jstring {
     let texto: String = env.get_string(&texto_busqueda).unwrap().into();
@@ -77,7 +77,7 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_busca
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_getVersiculoDelDia(mut env: JNIEnv, _class: JClass) -> jstring {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_getVersiculoDelDia(mut env: JNIEnv, _class: JClass) -> jstring {
     let db = DB.lock().unwrap();
     let conn = db.as_ref().unwrap();
     let dia = (SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_secs() / 86400) % 365;
@@ -88,19 +88,19 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_getVe
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_agregarFavorito(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint, es_capitulo: jint) {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_agregarFavorito(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint, es_capitulo: jint) {
     let db = DB.lock().unwrap();
     db.as_ref().unwrap().execute("INSERT INTO favoritos (book_number, capitulo, versiculo, es_capitulo) VALUES (?, ?, ?, ?)", [&book_number, &capitulo, &versiculo, &es_capitulo]).unwrap();
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_eliminarFavorito(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint) {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_eliminarFavorito(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint) {
     let db = DB.lock().unwrap();
     db.as_ref().unwrap().execute("DELETE FROM favoritos WHERE book_number = ? AND capitulo = ? AND versiculo = ?", [&book_number, &capitulo, &versiculo]).unwrap();
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_obtenerFavoritos(mut env: JNIEnv, _class: JClass) -> jstring {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_obtenerFavoritos(mut env: JNIEnv, _class: JClass) -> jstring {
     let db = DB.lock().unwrap();
     let conn = db.as_ref().unwrap();
     #[derive(Serialize)] struct Fav { libro: String, capitulo: i32, versiculo: i32, texto: String, book_number: i32, es_capitulo: bool }
@@ -110,13 +110,13 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_obten
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_guardarUltimoLeido(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint) {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_guardarUltimoLeido(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint) {
     let db = DB.lock().unwrap();
     db.as_ref().unwrap().execute("INSERT OR REPLACE INTO ultimo_leido (id, book_number, capitulo, fecha) VALUES (1, ?, ?, CURRENT_TIMESTAMP)", [&book_number, &capitulo]).unwrap();
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_obtenerUltimoLeido(mut env: JNIEnv, _class: JClass) -> jstring {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_obtenerUltimoLeido(mut env: JNIEnv, _class: JClass) -> jstring {
     let db = DB.lock().unwrap();
     let conn = db.as_ref().unwrap();
     #[derive(Serialize)] struct Ultimo { libro: String, capitulo: i32, book_number: i32 }
@@ -125,20 +125,20 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_obten
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_agregarBookmark(mut env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint, nota: JString) {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_agregarBookmark(mut env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint, nota: JString) {
     let nota_str: String = env.get_string(&nota).unwrap().into();
     let db = DB.lock().unwrap();
     db.as_ref().unwrap().execute("INSERT INTO bookmarks (book_number, capitulo, versiculo, nota) VALUES (?, ?, ?, ?)", [&book_number, &capitulo, &versiculo, &nota_str]).unwrap();
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_eliminarBookmark(_env: JNIEnv, _class: JClass, id: jint) {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_eliminarBookmark(_env: JNIEnv, _class: JClass, id: jint) {
     let db = DB.lock().unwrap();
     db.as_ref().unwrap().execute("DELETE FROM bookmarks WHERE id = ?", [&id]).unwrap();
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_obtenerBookmarks(mut env: JNIEnv, _class: JClass) -> jstring {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_obtenerBookmarks(mut env: JNIEnv, _class: JClass) -> jstring {
     let db = DB.lock().unwrap();
     let conn = db.as_ref().unwrap();
     #[derive(Serialize)] struct Mark { id: i32, libro: String, capitulo: i32, versiculo: i32, texto: String, nota: String, book_number: i32 }
@@ -148,7 +148,7 @@ pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_obten
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_Bridge_Keeper24_biblia_data_BibliaDatabase_esFavorito(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint) -> jint {
+pub extern "system" fn Java_com_bridgekeeper24_biblia_data_BibliaDatabase_esFavorito(_env: JNIEnv, _class: JClass, book_number: jint, capitulo: jint, versiculo: jint) -> jint {
     let db = DB.lock().unwrap();
     db.as_ref().unwrap().query_row("SELECT COUNT(*) FROM favoritos WHERE book_number = ? AND capitulo = ? AND versiculo = ?", [&book_number, &capitulo, &versiculo], |row| row.get(0)).unwrap_or(0)
 }
